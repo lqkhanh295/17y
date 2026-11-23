@@ -576,6 +576,13 @@ app.post('/api/admin/login', async (req, res) => {
     }
   }
 
+  // 2. Server-side verification (Running strictly on backend/serverless - never exposed to Client F12 / DevTools)
+  const configuredPin = process.env.ADMIN_PIN ? process.env.ADMIN_PIN.trim() : '';
+  const validPins = configuredPin ? [configuredPin.toLowerCase()] : [];
+  if (validPins.includes(cleanPin.toLowerCase())) {
+    return res.json({ success: true, token: process.env.ADMIN_TOKEN || 'admin-session-token', user: 'BTC_Admin' });
+  }
+
   return res.status(401).json({ success: false, message: 'Mã PIN Ban Tổ Chức không chính xác.' });
 });
 
