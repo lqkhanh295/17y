@@ -630,7 +630,7 @@ export const apiClient = {
     try {
       const { data, error } = await supabase
         .from('wishes')
-        .select('*')
+        .select('id, authorName, role, content, createdAt, hearts')
         .eq('moderationStatus', 'APPROVED')
         .eq('isPublic', true)
         .order('createdAt', { ascending: false });
@@ -671,7 +671,9 @@ export const apiClient = {
       rawChars = res.data;
     } else {
       try {
-        const { data, error } = await supabase.from('characters').select('*');
+        const { data, error } = await supabase
+          .from('characters')
+          .select('id, name, honorific, role, wish, x, y, direction, hearts');
         if (!error && data && data.length > 0) {
           rawChars = data;
         }

@@ -1078,7 +1078,7 @@ app.get('/api/wishes/public', async (req, res) => {
     if (supabase) {
       const { data, error } = await supabase
         .from('wishes')
-        .select('*')
+        .select('id, authorName, role, content, createdAt, hearts')
         .eq('moderationStatus', 'APPROVED')
         .eq('isPublic', true)
         .order('createdAt', { ascending: false });
@@ -1091,14 +1091,25 @@ app.get('/api/wishes/public', async (req, res) => {
   }
 
   const db = getDB();
-  const approved = (db.wishes || []).filter(w => w.moderationStatus === 'APPROVED' && w.isPublic);
+  const approved = (db.wishes || [])
+    .filter(w => w.moderationStatus === 'APPROVED' && w.isPublic)
+    .map(({ id, authorName, role, content, createdAt, hearts }) => ({
+      id,
+      authorName,
+      role,
+      content,
+      createdAt,
+      hearts: hearts || 0
+    }));
   res.json({ success: true, data: approved });
 });
 
 app.get('/api/characters/stage', async (req, res) => {
   try {
     if (supabase) {
-      const { data, error } = await supabase.from('characters').select('*');
+      const { data, error } = await supabase
+        .from('characters')
+        .select('id, name, honorific, role, wish, x, y, direction, hearts');
       if (!error && data) {
         return res.json({ success: true, data });
       }
@@ -1108,7 +1119,18 @@ app.get('/api/characters/stage', async (req, res) => {
   }
 
   const db = getDB();
-  res.json({ success: true, data: db.characters || [] });
+  const chars = (db.characters || []).map(({ id, name, honorific, role, wish, x, y, direction, hearts }) => ({
+    id,
+    name,
+    honorific,
+    role,
+    wish,
+    x,
+    y,
+    direction,
+    hearts: hearts || 0
+  }));
+  res.json({ success: true, data: chars });
 });
 
 /* ================= 7. ADMIN ENDPOINTS ================= */
