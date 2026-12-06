@@ -176,6 +176,7 @@ export const apiClient = {
   // 2b. Member verification (With failover to Supabase)
   async verifyMember(query: string): Promise<{
     success: boolean;
+    notFound?: boolean;
     multiple?: boolean;
     candidates?: MemberDirectoryItem[];
     data?: MemberDirectoryItem;
@@ -190,6 +191,7 @@ export const apiClient = {
 
     const res = await safeFetchJson<{
       success: boolean;
+      notFound?: boolean;
       multiple?: boolean;
       candidates?: MemberDirectoryItem[];
       data?: MemberDirectoryItem;
@@ -203,7 +205,7 @@ export const apiClient = {
       body: JSON.stringify({ query })
     });
 
-    if (res && res.success) return res;
+    if (res && (res.success || res.notFound)) return res;
 
     // Fallback: Direct Supabase directory lookup via search_members RPC
     try {
@@ -380,24 +382,12 @@ export const apiClient = {
       console.warn('Direct member verification failover error:', err);
     }
 
-    // Dynamic attendee bypass
-    const isMssv = /^[A-Z]{2}[0-9]{6}$/i.test(query.trim());
-    const dynamicMember: MemberDirectoryItem = {
-      id: `m-custom-${Date.now()}`,
-      mssv: isMssv ? query.trim().toUpperCase() : `CSG-${Math.floor(100000 + Math.random() * 900000)}`,
-      fullName: isMssv ? 'Thành viên Cóc Sài Gòn' : query.trim(),
-      role: 'ACTIVE',
-      honorific: 'Bạn',
-      generation: 'Khóa 17',
-      department: 'Gia đình Cóc Sài Gòn'
-    };
-
     return {
-      success: true,
+      success: false,
+      notFound: true,
       multiple: false,
-      data: dynamicMember,
       hasExistingRegistration: false,
-      message: 'Đã nhận diện người tham dự.'
+      message: 'Không tìm thấy thông tin, vui lòng liên hệ BTC.'
     };
   },
 
