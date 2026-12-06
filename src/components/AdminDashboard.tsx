@@ -43,7 +43,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Filtering & Search for Registrations
   const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'ALL' | 'ACTIVE' | 'ALUMNI' | 'GUEST'>('ALL');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'ACTIVE' | 'NEW_MEMBER' | 'ALUMNI' | 'GUEST'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'DEPOSIT_ONLY'>('ALL');
 
   // Payment Review Center State
@@ -162,7 +162,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Stats calculation
   const totalReg = registrations.length;
   const totalApproved = registrations.filter(r => r.isApproved100).length;
-  const totalMembers = registrations.filter(r => r.role === 'ACTIVE').length;
+  const totalMembers = registrations.filter(r => r.role === 'ACTIVE' || r.role === 'NEW_MEMBER').length;
   const totalAlumni = registrations.filter(r => r.role === 'ALUMNI').length;
   const pendingReviewList = registrations.filter(r => !r.isApproved100 && r.status !== 'REJECTED' && (r.receiptPhase1Url || r.receiptPhase2Url));
   const totalPending = pendingReviewList.length;
@@ -778,11 +778,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                     <select
                       value={roleFilter}
-                      onChange={(e) => setRoleFilter(e.target.value as 'ALL' | 'ACTIVE' | 'ALUMNI' | 'GUEST')}
+                      onChange={(e) => setRoleFilter(e.target.value as 'ALL' | 'ACTIVE' | 'NEW_MEMBER' | 'ALUMNI' | 'GUEST')}
                       className="px-3 py-2 rounded-lg bg-[#181818] border border-[#383838] text-xs text-white focus:outline-none focus:border-[#F5C400]"
                     >
                       <option value="ALL">Tất cả vai trò</option>
                       <option value="ACTIVE">Thành viên</option>
+                      <option value="NEW_MEMBER">Tân thành viên</option>
                       <option value="ALUMNI">Cựu thành viên</option>
                       <option value="GUEST">Khách mời</option>
                     </select>
@@ -844,7 +845,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       ? 'bg-[#F5C400]/20 text-[#F5C400]'
                                       : 'bg-emerald-500/20 text-emerald-300'
                                   }`}>
-                                    {r.role === 'GUEST' ? 'Khách mời' : (r.role === 'ALUMNI' ? 'Cựu TV' : 'Thành viên')}
+                                    {r.role === 'GUEST' ? 'Khách mời' : (r.role === 'ALUMNI' ? 'Cựu TV' : (r.role === 'NEW_MEMBER' ? 'Tân TV' : 'Thành viên'))}
                                   </span>
                                 </td>
                                 <td className="py-2.5 px-3">
@@ -983,7 +984,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <div className="flex justify-between items-center mb-0.5">
                               <span className="font-bold text-xs text-white truncate">{r.fullName}</span>
                               <span className="text-[9px] font-mono px-1 rounded bg-[#383838]">
-                                {r.role === 'GUEST' ? 'Khách' : (r.role === 'ALUMNI' ? 'Cựu' : 'Active')}
+                                {r.role === 'GUEST' ? 'Khách' : (r.role === 'ALUMNI' ? 'Cựu' : (r.role === 'NEW_MEMBER' ? 'Tân TV' : 'Active'))}
                               </span>
                             </div>
                             <div className="flex justify-between text-[11px] font-mono">
@@ -1065,7 +1066,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <span className="text-[10px] font-mono uppercase text-[#A8A8A8]">Hồ sơ tham dự</span>
                             <h4 className="text-lg font-bold text-white">{currentReviewRecord.fullName}</h4>
                             <span className="text-[11px] font-mono text-[#F5C400]">
-                              MSSV: {currentReviewRecord.mssv} • {currentReviewRecord.role === 'GUEST' ? 'Khách mời' : (currentReviewRecord.role === 'ALUMNI' ? 'Cựu thành viên' : 'Thành viên')}
+                              MSSV: {currentReviewRecord.mssv} • {currentReviewRecord.role === 'GUEST' ? 'Khách mời' : (currentReviewRecord.role === 'ALUMNI' ? 'Cựu thành viên' : (currentReviewRecord.role === 'NEW_MEMBER' ? 'Tân thành viên' : 'Thành viên'))}
                             </span>
                           </div>
 

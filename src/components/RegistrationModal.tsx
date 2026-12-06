@@ -98,6 +98,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
   // Pricing calculation
   const isAlumni = identifiedMember?.role === 'ALUMNI' || identifiedMember?.role === 'GUEST';
+  const isNewMember = identifiedMember?.role === 'NEW_MEMBER';
   const totalFee = isAlumni ? 389000 : 349000;
 
   let currentPayAmount = totalFee;
@@ -226,7 +227,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
       // 2. Proactive Background Upload while user completes Screens 4 and 5
       setPreuploadedReceiptUrl(null);
-      const mssvClean = (identifiedMember?.mssv || 'VIP').trim().toUpperCase();
+      const mssvClean = (identifiedMember?.mssv || identifiedMember?.id || 'VIP').trim().toUpperCase();
       const uploadPromise = apiClient.uploadReceiptToStorage(compressedDataUrl, `rec_phase1_${mssvClean}`);
       bgUploadPromiseRef.current = uploadPromise;
 
@@ -400,7 +401,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
       setSubmitStatusText('Đang lưu thông tin đăng ký...');
       const cleanPersonalPhone = phone.replace(/[\s\.\-\(\)]/g, '').trim();
       const cleanEmerPhone = emergencyPhone.replace(/[\s\.\-\(\)]/g, '').trim();
-      const cleanMssv = (identifiedMember.mssv || 'VIP').replace(/\s+/g, '').toUpperCase();
+      const cleanMssv = (identifiedMember.mssv || identifiedMember.id || 'VIP').replace(/\s+/g, '').toUpperCase();
 
       const record = await apiClient.createRegistration({
         memberId: identifiedMember.id,
@@ -714,11 +715,12 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                           {collisionCandidates.map((cand, idx) => {
                             const candIsAlumni = cand.role === 'ALUMNI';
                             const candIsGuest = cand.role === 'GUEST';
+                            const candIsNewMember = cand.role === 'NEW_MEMBER';
                             const candGen = cand.generation
                               ? (cand.generation.toLowerCase().startsWith('k') || cand.generation.toLowerCase().startsWith('gen')
                                   ? cand.generation.toUpperCase()
                                   : (candIsGuest ? cand.generation.toUpperCase() : `KHÓA ${cand.generation}`))
-                              : (candIsGuest ? 'KHÁCH MỜI' : 'CÓC SÀI GÒN');
+                              : (candIsGuest ? 'KHÁCH MỜI' : (candIsNewMember ? 'TÂN THÀNH VIÊN' : 'CÓC SÀI GÒN'));
 
                             return (
                               <button
@@ -744,8 +746,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-2 text-xs font-mono text-[#20231F]/70 flex-wrap">
-                                    <span className="font-bold text-[#20231F]">MÃ: {cand.mssv}</span>
-                                    {cand.department && <span>• {cand.department}</span>}
+                                    {cand.mssv && <span className="font-bold text-[#20231F]">MÃ: {cand.mssv}</span>}
+                                    {cand.department && <span>{cand.mssv ? `• ${cand.department}` : cand.department}</span>}
                                   </div>
                                 </div>
 
@@ -759,7 +761,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                                         : 'bg-[#286640] text-white border-[#20231F]'
                                     }`}
                                   >
-                                    <span>{candIsGuest ? 'KHÁCH MỜI' : (candIsAlumni ? 'CỰU THÀNH VIÊN' : 'THÀNH VIÊN')}</span>
+                                    <span>{candIsGuest ? 'KHÁCH MỜI' : (candIsAlumni ? 'CỰU THÀNH VIÊN' : (candIsNewMember ? 'TÂN THÀNH VIÊN' : 'THÀNH VIÊN'))}</span>
                                     <span>•</span>
                                     <span>{(candIsAlumni || candIsGuest) ? '389k' : '349k'}</span>
                                   </span>
@@ -857,7 +859,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     <div className="flex items-center justify-between pb-2.5 border-b border-[#20231F]/15">
                       <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#286640] text-white border-2 border-[#20231F] shadow-poster-sm font-mono font-bold text-xs uppercase tracking-wider">
                         <span className="w-2 h-2 rounded-full bg-[#F4C542] shrink-0"></span>
-                        <span>THÀNH VIÊN</span>
+                        <span>{isNewMember ? 'TÂN THÀNH VIÊN' : 'THÀNH VIÊN'}</span>
                       </div>
                       <span className="text-[11px] font-mono text-[#20231F]/60 font-semibold hidden sm:inline">
                         CSG 17Y GALA
@@ -869,12 +871,16 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                         Thân gửi {identifiedMember.fullName},
                       </p>
                       <p>
-                        Có thể bạn chưa biết, nhưng từ khoảnh khắc trở thành một phần của Cóc, bạn đã góp thêm một nét vẽ vào bức tranh 17 năm đầy màu sắc này. Mỗi câu chuyện, mỗi trải nghiệm và mỗi dấu ấn của bạn đều đang góp phần tạo nên Cóc Sài Gòn của hôm nay. Mong rằng khi nhìn lại, bạn sẽ luôn tự hào vì đã có một thanh xuân mang tên Cóc Sài Gòn 💛!
+                        {isNewMember
+                          ? 'Có thể bạn chưa biết, nhưng từ khoảnh khắc chính thức trở thành một phần của Cóc, bạn đã đặt những nét vẽ đầu tiên cho chương tiếp theo của bức tranh 17 năm rực rỡ này. Hành trình phía trước vẫn còn rất dài với thật nhiều câu chuyện, trải nghiệm và dấu ấn đang chờ bạn tự tay viết nên. Chúc bạn sẽ có một khởi đầu thật trọn vẹn và sớm tìm thấy một thanh xuân rực rỡ mang tên Cóc Sài Gòn 💛!'
+                          : 'Có thể bạn chưa biết, nhưng từ khoảnh khắc trở thành một phần của Cóc, bạn đã góp thêm một nét vẽ vào bức tranh 17 năm đầy màu sắc này. Mỗi câu chuyện, mỗi trải nghiệm và mỗi dấu ấn của bạn đều đang góp phần tạo nên Cóc Sài Gòn của hôm nay. Mong rằng khi nhìn lại, bạn sẽ luôn tự hào vì đã có một thanh xuân mang tên Cóc Sài Gòn 💛!'}
                       </p>
                     </div>
-                    <div className="pt-2 border-t border-[#20231F]/15 text-xs text-[#20231F]/60 font-mono truncate">
-                      Đội ngũ: {identifiedMember.department || 'Thành viên'}
-                    </div>
+                    {!isNewMember && (
+                      <div className="pt-2 border-t border-[#20231F]/15 text-xs text-[#20231F]/60 font-mono truncate">
+                        Đội ngũ: {identifiedMember.department || 'Thành viên'}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -887,7 +893,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                   </span>
                   <div className="flex items-center gap-2">
                     <span className={`inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-mono font-bold border ${isAlumni ? 'bg-red-50 text-[#B94D35] border-[#B94D35]/40' : 'bg-emerald-50 text-[#286640] border-[#286640]/40'}`}>
-                      {isAlumni ? 'CỰU THÀNH VIÊN' : 'THÀNH VIÊN'}
+                      {isAlumni ? 'CỰU THÀNH VIÊN' : (isNewMember ? 'TÂN THÀNH VIÊN' : 'THÀNH VIÊN')}
                     </span>
                     {identifiedMember.generation && (
                       <span className="text-xs font-mono text-[#20231F]/70 font-semibold">
@@ -910,18 +916,18 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setScreen(1)}
-                  className="btn-editorial-secondary w-full sm:w-auto sm:px-6 py-3.5 min-h-[48px] rounded-sm font-display text-base tracking-wider uppercase active:scale-[0.98] flex items-center justify-center gap-2 shrink-0 whitespace-nowrap shadow-poster-sm"
+                  className="btn-editorial-secondary w-full sm:w-auto sm:px-4 py-3.5 min-h-[48px] rounded-sm font-display text-sm sm:text-base tracking-wide uppercase active:scale-[0.98] flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap shadow-poster-sm"
                 >
-                  <ArrowLeftIcon size={16} />
+                  <ArrowLeftIcon size={16} className="shrink-0" />
                   <span>Đổi người khác</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setScreen(3)}
-                  className="btn-editorial-primary flex-1 py-3.5 min-h-[48px] px-6 rounded-sm font-display text-base sm:text-lg tracking-wider uppercase flex items-center justify-center gap-2 active:scale-[0.98] shadow-poster-sm"
+                  className="btn-editorial-primary flex-1 py-3.5 min-h-[48px] px-4 sm:px-5 rounded-sm font-display text-sm sm:text-base tracking-wide uppercase flex items-center justify-center gap-2 whitespace-nowrap active:scale-[0.98] shadow-poster-sm"
                 >
                   <span>TIẾP TỤC ĐẾN BUỔI TIỆC</span>
-                  <ArrowUpRightIcon size={18} />
+                  <ArrowUpRightIcon size={18} className="shrink-0" />
                 </button>
               </div>
             </div>
@@ -1475,7 +1481,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                       {identifiedMember?.fullName}
                     </span>
                     <span className="text-[11px] sm:text-xs text-[#20231F]/70 block font-mono truncate">
-                      MÃ: {identifiedMember?.mssv} • {identifiedMember?.role === 'GUEST' ? 'Khách mời' : (isAlumni ? 'Cựu thành viên' : 'Thành viên')}
+                      {identifiedMember?.mssv ? `MÃ: ${identifiedMember.mssv} • ` : ''}{identifiedMember?.role === 'GUEST' ? 'Khách mời' : (isAlumni ? 'Cựu thành viên' : (isNewMember ? 'Tân thành viên' : 'Thành viên'))}
                     </span>
                   </div>
                   <button

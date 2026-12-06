@@ -416,10 +416,10 @@ app.post('/api/members/verify', async (req, res) => {
 
         if (exactNameMatches.length === 1) {
           const singleMatch = exactNameMatches[0];
-          const { data: existingRegs } = await supabase
-            .from('registrations')
-            .select('*')
-            .ilike('mssv', singleMatch.mssv);
+          const existingQuery = singleMatch.mssv
+            ? supabase.from('registrations').select('*').ilike('mssv', singleMatch.mssv)
+            : supabase.from('registrations').select('*').eq('memberId', singleMatch.id);
+          const { data: existingRegs } = await existingQuery;
           const existing = existingRegs?.find(r => r.status !== 'REJECTED') || null;
 
           return res.json({
@@ -452,10 +452,10 @@ app.post('/api/members/verify', async (req, res) => {
 
         if (partialMatches.length === 1) {
           const singleMatch = partialMatches[0];
-          const { data: existingRegs } = await supabase
-            .from('registrations')
-            .select('*')
-            .ilike('mssv', singleMatch.mssv);
+          const existingQuery = singleMatch.mssv
+            ? supabase.from('registrations').select('*').ilike('mssv', singleMatch.mssv)
+            : supabase.from('registrations').select('*').eq('memberId', singleMatch.id);
+          const { data: existingRegs } = await existingQuery;
           const existing = existingRegs?.find(r => r.status !== 'REJECTED') || null;
 
           return res.json({
@@ -649,7 +649,7 @@ app.post('/api/registrations', generalLimiter, async (req, res) => {
     }
 
     const cleanEmail = String(gmail).trim().toLowerCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
     if (!emailRegex.test(cleanEmail) || cleanEmail.length > 120) {
       return res.status(400).json({ success: false, message: 'Địa chỉ Gmail không đúng định dạng.' });
     }
@@ -748,7 +748,37 @@ app.post('/api/registrations', generalLimiter, async (req, res) => {
       }
     }
 
-    const isHighTier = (role === 'ALUMNI' || role === 'GUEST');
+    // 2. Authoritative Role Verification (prevent client-side role/price tampering)
+    const ALLOWED_ROLES = new Set(['ACTIVE', 'ALUMNI', 'GUEST', 'NEW_MEMBER']);
+    let resolvedRole = ALLOWED_ROLES.has(role) ? role : 'ACTIVE';
+    try {
+      if (supabase) {
+        let matchedMember = null;
+        if (memberId && !String(memberId).startsWith('m-custom-')) {
+          const { data: byId } = await supabase
+            .from('members')
+            .select('role')
+            .eq('id', String(memberId).trim())
+            .maybeSingle();
+          matchedMember = byId;
+        }
+        if (!matchedMember && cleanMssv && !cleanMssv.startsWith('CSG-')) {
+          const { data: byMssv } = await supabase
+            .from('members')
+            .select('role')
+            .ilike('mssv', cleanMssv)
+            .maybeSingle();
+          matchedMember = byMssv;
+        }
+        if (matchedMember?.role && ALLOWED_ROLES.has(matchedMember.role)) {
+          resolvedRole = matchedMember.role;
+        }
+      }
+    } catch (err) {
+      console.error('Authoritative role lookup error:', err);
+    }
+
+    const isHighTier = (resolvedRole === 'ALUMNI' || resolvedRole === 'GUEST');
     const totalRequired = isHighTier ? 389000 : 349000;
     const effectivePlan = plan || paymentPlan || 'FULL';
 
@@ -793,7 +823,7 @@ app.post('/api/registrations', generalLimiter, async (req, res) => {
       memberId: memberId || 'custom',
       fullName: sanitizedFullName,
       mssv: cleanMssv,
-      role: role || (isHighTier ? (role === 'GUEST' ? 'GUEST' : 'ALUMNI') : 'ACTIVE'),
+      role: resolvedRole,
       honorific: honorific || 'Bạn',
       gmail: cleanEmail,
       personalPhone: cleanPersonalPhone,
@@ -802,7 +832,7 @@ app.post('/api/registrations', generalLimiter, async (req, res) => {
       allergyNote: sanitizeText(allergyNote || ''),
       stayOvernight: stayOvernight === true || stayOvernight === 'true' || stayOvernight === 'YES',
       wishes: sanitizedWish,
-      package: role === 'GUEST' ? 'GUEST' : (isHighTier ? 'ALUMNI' : 'ACTIVE'),
+      package: resolvedRole,
       totalRequired,
       paidAmount,
       remainingAmount,
@@ -840,7 +870,7 @@ app.post('/api/registrations', generalLimiter, async (req, res) => {
       id: 'w-' + Date.now(),
       registrationId: regId,
       authorName: `${honorific || ''} ${sanitizedFullName}`.trim(),
-      role: role || (isHighTier ? (role === 'GUEST' ? 'GUEST' : 'ALUMNI') : 'ACTIVE'),
+      role: resolvedRole,
       content: displayWish,
       isPublic: isPublicConsent !== false,
       moderationStatus: 'APPROVED',
@@ -852,7 +882,7 @@ app.post('/api/registrations', generalLimiter, async (req, res) => {
       registrationId: regId,
       name: sanitizedFullName,
       honorific: honorific || 'Bạn',
-      role: role || (isHighTier ? (role === 'GUEST' ? 'GUEST' : 'ALUMNI') : 'ACTIVE'),
+      role: resolvedRole,
       wish: displayWish,
       x: 15 + Math.floor(Math.random() * 70),
       y: 72 + Math.floor(Math.random() * 12),
