@@ -1,4 +1,4 @@
-export type MemberRole = 'ACTIVE' | 'ALUMNI' | 'GUEST';
+export type MemberRole = 'ACTIVE' | 'ALUMNI' | 'GUEST' | 'NEW_MEMBER';
 
 export interface MemberDirectoryItem {
   id: string;
