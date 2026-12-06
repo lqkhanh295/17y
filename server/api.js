@@ -588,23 +588,10 @@ app.post('/api/members/verify', async (req, res) => {
     });
   }
 
-  // Auto-bypass: Allow any name or MSSV to proceed seamlessly as a valid attendee
-  const isMssv = /^[A-Z]{2}[0-9]{6}$/i.test(query.trim());
-  const customMember = {
-    id: `m-custom-${Date.now()}`,
-    mssv: isMssv ? query.trim().toUpperCase() : `CSG-${Math.floor(100000 + Math.random() * 900000)}`,
-    fullName: isMssv ? 'Thành viên Cóc Sài Gòn' : query.trim(),
-    role: 'ACTIVE',
-    honorific: 'Bạn',
-    generation: 'Khóa 17',
-    department: 'Gia đình Cóc Sài Gòn'
-  };
-
-  return res.json({
-    success: true,
-    data: customMember,
-    hasExistingRegistration: false,
-    message: 'Đã tạo hồ sơ đăng ký tham dự.'
+  return res.status(404).json({
+    success: false,
+    notFound: true,
+    message: 'Không tìm thấy thông tin, vui lòng liên hệ BTC.'
   });
 });
 
@@ -748,16 +735,16 @@ app.post('/api/registrations', generalLimiter, async (req, res) => {
       }
     }
 
-    // 2. Authoritative Role Verification (prevent client-side role/price tampering)
+    // 2. Authoritative Role & Directory Verification (prevent non-DB bypass & role/price tampering)
     const ALLOWED_ROLES = new Set(['ACTIVE', 'ALUMNI', 'GUEST', 'NEW_MEMBER']);
     let resolvedRole = ALLOWED_ROLES.has(role) ? role : 'ACTIVE';
-    try {
-      if (supabase) {
-        let matchedMember = null;
+    if (supabase) {
+      let matchedMember = null;
+      try {
         if (memberId && !String(memberId).startsWith('m-custom-')) {
           const { data: byId } = await supabase
             .from('members')
-            .select('role')
+            .select('id, role')
             .eq('id', String(memberId).trim())
             .maybeSingle();
           matchedMember = byId;
@@ -765,17 +752,26 @@ app.post('/api/registrations', generalLimiter, async (req, res) => {
         if (!matchedMember && cleanMssv && !cleanMssv.startsWith('CSG-')) {
           const { data: byMssv } = await supabase
             .from('members')
-            .select('role')
+            .select('id, role')
             .ilike('mssv', cleanMssv)
             .maybeSingle();
           matchedMember = byMssv;
         }
-        if (matchedMember?.role && ALLOWED_ROLES.has(matchedMember.role)) {
-          resolvedRole = matchedMember.role;
-        }
+      } catch (err) {
+        console.error('Authoritative role lookup error:', err);
       }
-    } catch (err) {
-      console.error('Authoritative role lookup error:', err);
+
+      if (!matchedMember) {
+        return res.status(404).json({
+          success: false,
+          notFound: true,
+          message: 'Không tìm thấy thông tin, vui lòng liên hệ BTC.'
+        });
+      }
+
+      if (matchedMember.role && ALLOWED_ROLES.has(matchedMember.role)) {
+        resolvedRole = matchedMember.role;
+      }
     }
 
     const isHighTier = (resolvedRole === 'ALUMNI' || resolvedRole === 'GUEST');

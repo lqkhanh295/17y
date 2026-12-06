@@ -112,24 +112,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   const transferContent = formatTransferContent(identifiedMember?.fullName || query, phone);
   const vietQrUrl = `https://img.vietqr.io/image/${BANK_ID}-${ACCOUNT_NO}-compact2.png?amount=${currentPayAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(ACCOUNT_NAME)}`;
 
-  // Screen 1: Verify member identity via API or auto-bypass
-  const handleQuickBypass = (customName?: string) => {
-    const rawName = (customName || query).trim() || 'Bạn Mới Của Cóc Sài Gòn';
-    const isMssv = /^[A-Z]{2}[0-9]{6}$/i.test(rawName);
-    const customMember: MemberDirectoryItem = {
-      id: `m-custom-${Date.now()}`,
-      mssv: isMssv ? rawName.toUpperCase() : `CSG-${Math.floor(100000 + Math.random() * 900000)}`,
-      fullName: isMssv ? 'Thành viên Cóc Sài Gòn' : rawName,
-      role: 'ACTIVE',
-      honorific: 'Bạn',
-      generation: 'Khóa 17',
-      department: 'Gia đình Cóc Sài Gòn'
-    };
-    setIdentifiedMember(customMember);
-    setSearchError('');
-    setScreen(2);
-  };
-
+  // Screen 1: Verify member identity strictly against directory
   const handleIdentify = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
@@ -167,21 +150,12 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         setIdentifiedMember(res.data);
         setScreen(2); // Personalized welcome
       } else {
-        // Fallback: check if query itself matches an existing registration
-        try {
-          const existing = await apiClient.lookupRegistration(query);
-          if (existing && existing.status !== 'REJECTED') {
-            setAlreadyRegisteredRecord(existing);
-            return;
-          }
-        } catch {
-          // not found
-        }
-        handleQuickBypass();
+        setCollisionCandidates([]);
+        setSearchError(res.message || 'Không tìm thấy thông tin, vui lòng liên hệ BTC.');
       }
     } catch {
-      // Auto-bypass so any attendee is never blocked!
-      handleQuickBypass();
+      setCollisionCandidates([]);
+      setSearchError('Không tìm thấy thông tin, vui lòng liên hệ BTC.');
     } finally {
       setIsVerifying(false);
     }
@@ -677,19 +651,11 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                         autoFocus
                       />
                       {searchError && (
-                        <div className="mt-2 p-3 rounded-lg bg-red-50 border-2 border-[#B94D35] text-[#B94D35] text-xs space-y-2">
+                        <div className="mt-2 p-3 rounded-lg bg-red-50 border-2 border-[#B94D35] text-[#B94D35] text-xs font-medium">
                           <div className="flex items-center gap-2">
                             <AlertCircleIcon size={16} className="shrink-0" />
                             <span>{searchError}</span>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleQuickBypass()}
-                            className="w-full py-2.5 min-h-[44px] px-3 bg-[#B94D35] text-white font-bold rounded-sm text-center hover:bg-[#20231F] transition-colors active:scale-[0.98] flex items-center justify-center gap-1.5"
-                          >
-                            <span>Tiếp tục đăng ký với tên "{query.trim() || 'Khách mời'}"</span>
-                            <ArrowUpRightIcon size={14} />
-                          </button>
                         </div>
                       )}
                     </div>
@@ -776,15 +742,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
                         <div className="pt-2 text-center border-t border-[#20231F]/15 space-y-1">
                           <p className="text-[11px] font-mono text-[#20231F]/60">
-                            💡 Hoặc nhập trực tiếp <span className="font-bold text-[#20231F]">MSSV</span> để chính xác 100%.
+                            💡 Hoặc nhập trực tiếp <span className="font-bold text-[#20231F]">MSSV</span> để chính xác 100%. Nếu không thấy tên mình, vui lòng liên hệ BTC.
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => handleQuickBypass()}
-                            className="text-xs font-mono text-[#B94D35] hover:underline font-bold"
-                          >
-                            Không phải bạn ở trên? Tiếp tục đăng ký với tên "{query.trim()}" →
-                          </button>
                         </div>
                       </div>
                     )}
