@@ -11,6 +11,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { RegistrationRecord, MascotFrog } from './types';
 import { apiClient } from './services/apiClient';
 import { audioService } from './services/audioService';
+import { isRegistrationClosed, REGISTRATION_CLOSE_TIMESTAMP } from './utils/registrationConfig';
 
 export const App: React.FC = () => {
   // Cinematic Film Opening intro state
@@ -31,6 +32,18 @@ export const App: React.FC = () => {
   const [isLookupOpen, setIsLookupOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isStageOpen, setIsStageOpen] = useState(false);
+  const [isRegClosed, setIsRegClosed] = useState<boolean>(() => isRegistrationClosed());
+
+  useEffect(() => {
+    if (isRegClosed) return;
+    const msLeft = REGISTRATION_CLOSE_TIMESTAMP - Date.now();
+    if (msLeft <= 0) {
+      setIsRegClosed(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setIsRegClosed(true), Math.min(msLeft, 2147483647));
+    return () => window.clearTimeout(timer);
+  }, [isRegClosed]);
 
   // Registrations state - strictly loaded from database
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
@@ -326,8 +339,14 @@ export const App: React.FC = () => {
               onClick={openRegister}
               className="btn-editorial-primary px-3 sm:px-3.5 py-2 sm:py-1.5 font-display font-bold text-xs uppercase flex items-center gap-1 shadow-sm min-h-[44px] active:scale-95 whitespace-nowrap"
             >
-              <span>ĐĂNG KÝ <span className="hidden sm:inline">THAM GIA</span></span>
-              <ArrowUpRightIcon size={14} className="shrink-0" />
+              {isRegClosed ? (
+                <span>ĐÃ ĐÓNG ĐĂNG KÝ</span>
+              ) : (
+                <>
+                  <span>ĐĂNG KÝ <span className="hidden sm:inline">THAM GIA</span></span>
+                  <ArrowUpRightIcon size={14} className="shrink-0" />
+                </>
+              )}
             </button>
           </nav>
         </div>
@@ -342,6 +361,7 @@ export const App: React.FC = () => {
           totalWishesCount={stageCharacters.length}
           onWishSubmit={handleWishSubmit}
           wishSubmitted={wishSubmitted}
+          isRegistrationClosed={isRegClosed}
         />
       </main>
 
@@ -358,10 +378,10 @@ export const App: React.FC = () => {
           <button
             onClick={openRegister}
             className="btn-editorial-primary px-4 py-3 font-display font-extrabold text-xs uppercase shadow-poster flex items-center gap-1.5 min-h-[48px] active:scale-95"
-            aria-label="Đăng ký tham gia 17Y"
+            aria-label={isRegClosed ? 'Đã đóng cổng đăng ký 17Y' : 'Đăng ký tham gia 17Y'}
           >
-            <span>ĐĂNG KÝ 17Y</span>
-            <ArrowUpRightIcon size={14} className="shrink-0" />
+            <span>{isRegClosed ? 'ĐÃ ĐÓNG ĐĂNG KÝ' : 'ĐĂNG KÝ 17Y'}</span>
+            {!isRegClosed && <ArrowUpRightIcon size={14} className="shrink-0" />}
           </button>
         </div>
       )}

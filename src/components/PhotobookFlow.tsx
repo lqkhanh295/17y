@@ -9,6 +9,7 @@ interface PhotobookFlowProps {
   totalWishesCount?: number;
   onWishSubmit?: (author: string, content: string) => Promise<void>;
   wishSubmitted?: boolean;
+  isRegistrationClosed?: boolean;
 }
 
 export const PhotobookFlow: React.FC<PhotobookFlowProps> = ({
@@ -16,6 +17,7 @@ export const PhotobookFlow: React.FC<PhotobookFlowProps> = ({
   onOpenLookup,
   onOpenStage,
   totalWishesCount = 15,
+  isRegistrationClosed = false,
 }) => {
   const [selectedPhoto, setSelectedPhoto] = useState<PhotobookImage | null>(null);
   const [isAnimationComplete, setIsAnimationComplete] = useState(false);
@@ -96,8 +98,8 @@ export const PhotobookFlow: React.FC<PhotobookFlowProps> = ({
               onClick={onOpenRegister}
               className="btn-editorial-primary px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 active:scale-95 shadow-sm min-h-[44px]"
             >
-              <span>ĐĂNG KÝ GALA 17Y</span>
-              <ArrowRightIcon size={14} className="shrink-0" />
+              <span>{isRegistrationClosed ? 'ĐÃ ĐÓNG ĐĂNG KÝ' : 'ĐĂNG KÝ GALA 17Y'}</span>
+              {!isRegistrationClosed && <ArrowRightIcon size={14} className="shrink-0" />}
             </button>
           </div>
         </div>
@@ -659,8 +661,8 @@ export const PhotobookFlow: React.FC<PhotobookFlowProps> = ({
                 onClick={onOpenRegister}
                 className="btn-editorial-primary w-full py-3.5 sm:py-4 min-h-[48px] font-display font-extrabold text-sm sm:text-base uppercase tracking-wider flex items-center justify-center gap-2 shadow-poster active:scale-[0.98] whitespace-nowrap"
               >
-                <span>ĐĂNG KÝ THAM GIA GALA 17Y</span>
-                <ArrowRightIcon size={16} className="shrink-0" />
+                <span>{isRegistrationClosed ? 'ĐÃ ĐÓNG CỔNG ĐĂNG KÝ' : 'ĐĂNG KÝ THAM GIA GALA 17Y'}</span>
+                {!isRegistrationClosed && <ArrowRightIcon size={16} className="shrink-0" />}
               </button>
 
               <div className="text-center font-mono text-[10px] sm:text-[11px] text-csg-black/45">

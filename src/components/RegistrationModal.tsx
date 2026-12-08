@@ -10,6 +10,11 @@ import { apiClient } from '../services/apiClient';
 import { audioService } from '../services/audioService';
 import { compressImage } from '../utils/imageCompressor';
 import { formatTransferContent } from '../utils/formatters';
+import {
+  isRegistrationClosed,
+  REGISTRATION_CLOSE_TIMESTAMP,
+  REGISTRATION_CLOSE_LABEL
+} from '../utils/registrationConfig';
 import { CelebrationStage } from './CelebrationStage';
 import { NotificationModal } from './NotificationModal';
 
@@ -36,6 +41,18 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   // Screen 5: Review & Confirm
   // Screen 6: Registration Success & Mascot Reveal
   const [screen, setScreen] = useState<number>(1);
+  const [isClosed, setIsClosed] = useState<boolean>(() => isRegistrationClosed());
+
+  useEffect(() => {
+    if (isClosed) return;
+    const msLeft = REGISTRATION_CLOSE_TIMESTAMP - Date.now();
+    if (msLeft <= 0) {
+      setIsClosed(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setIsClosed(true), Math.min(msLeft, 2147483647));
+    return () => window.clearTimeout(timer);
+  }, [isClosed]);
 
   // Screen 1: Lookup state
   const [query, setQuery] = useState('');
@@ -461,6 +478,93 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
           if (onOpenPortal) onOpenPortal();
         }}
       />
+    );
+  }
+
+  // Automatic registration cutoff screen after 23:59 on 08.12.2026 (GMT+7)
+  if (isClosed) {
+    return (
+      <div
+        className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-5 bg-[#20231F]/90 backdrop-blur-md overflow-hidden animate-fadeIn pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
+        onClick={onClose}
+      >
+        <div
+          className="relative w-full max-w-lg my-auto bg-[#F4EEDF] border-2 border-[#20231F] rounded-sm shadow-poster-lg overflow-hidden flex flex-col animate-paper-unfold"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b-2 border-[#20231F] bg-[#FFFFFF] shrink-0">
+            <div className="flex items-center gap-3">
+              <span className="w-10 h-10 rounded-sm bg-[#F4C542] border-2 border-[#20231F] flex items-center justify-center shadow-poster-sm shrink-0 p-1.5">
+                <img src="/images/coc_mascot.png" alt="Cóc Sài Gòn" className="w-full h-full object-contain" />
+              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-base sm:text-lg tracking-wider text-[#20231F] uppercase">
+                    CÓC SÀI GÒN 17Y
+                  </span>
+                  <span className="stamp-seal text-[9px]">
+                    ĐÃ ĐÓNG CỔNG
+                  </span>
+                </div>
+                <p className="text-[11px] font-body text-[#20231F]/70">
+                  Cổng đăng ký đã đóng sau {REGISTRATION_CLOSE_LABEL}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 min-h-[44px] min-w-[44px] rounded-sm bg-[#20231F] text-white hover:bg-[#B94D35] focus-visible:ring-2 focus-visible:ring-[#B94D35] focus-visible:outline-none text-xs font-mono font-bold uppercase transition-colors flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+              title="Đóng thông báo"
+            >
+              <CloseIcon size={16} />
+              <span className="hidden sm:inline">ĐÓNG</span>
+            </button>
+          </div>
+
+          <div className="p-6 sm:p-8 space-y-5 font-body text-[#20231F]">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#B94D35]/10 border border-[#B94D35]/40 text-[#B94D35] font-mono text-xs font-bold uppercase tracking-wider">
+              <AlertCircleIcon size={14} className="shrink-0" />
+              <span>THÔNG BÁO TỪ BAN TỔ CHỨC</span>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="font-display font-extrabold text-xl sm:text-2xl uppercase tracking-tight leading-snug text-[#20231F]">
+                Cổng đăng ký tham dự đã chính thức đóng
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed text-[#20231F]/85">
+                Cổng đăng ký <strong>Tiệc Sinh nhật Cóc Sài Gòn 17 tuổi: The Next Signal</strong> đã khép lại sau <strong>{REGISTRATION_CLOSE_LABEL}</strong> để Ban Tổ Chức chốt danh sách và chuẩn bị chu đáo nhất cho buổi tiệc ngày <strong>12.12.2026</strong> tại <strong>Đồi Sứ Villa</strong>.
+              </p>
+              <p className="text-sm leading-relaxed text-[#20231F]/75">
+                Nếu bạn đã đăng ký trước đó, bạn vẫn có thể tra cứu thông tin vé hoặc nộp biên lai thanh toán phần còn lại tại Cổng Tra Cứu &amp; Thanh Toán.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              {onOpenPortal && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPortal();
+                  }}
+                  className="btn-editorial-primary flex-1 px-4 py-3 min-h-[48px] font-display font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-poster hover:-translate-y-0.5 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#20231F] focus-visible:outline-none transition-all"
+                >
+                  <span>TRA CỨU VÉ &amp; THANH TOÁN</span>
+                  <ArrowUpRightIcon size={15} className="shrink-0" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-3 min-h-[48px] border-2 border-[#20231F] bg-[#FFFFFF] text-[#20231F] hover:bg-[#EAE4D6] font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#20231F] focus-visible:outline-none transition-colors"
+              >
+                VỀ TRANG CHỦ
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     );
   }
 

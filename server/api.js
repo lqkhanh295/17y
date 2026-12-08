@@ -596,8 +596,23 @@ app.post('/api/members/verify', async (req, res) => {
 });
 
 /* ================= 3. REGISTRATIONS ================= */
+const REGISTRATION_CLOSE_ISO = process.env.REGISTRATION_CLOSED_AT || '2026-12-09T00:00:00+07:00';
+const REGISTRATION_CLOSE_TIMESTAMP = new Date(REGISTRATION_CLOSE_ISO).getTime();
+
+function isRegistrationClosed() {
+  return !Number.isNaN(REGISTRATION_CLOSE_TIMESTAMP) && Date.now() >= REGISTRATION_CLOSE_TIMESTAMP;
+}
+
 app.post('/api/registrations', generalLimiter, async (req, res) => {
   try {
+    if (isRegistrationClosed()) {
+      return res.status(403).json({
+        success: false,
+        closed: true,
+        message: 'Cổng đăng ký tham dự Sinh nhật Cóc Sài Gòn 17 tuổi đã chính thức đóng sau 23:59 ngày 08.12.2026. Nếu bạn đã đăng ký trước đó, vui lòng dùng Cổng Tra Cứu & Thanh Toán để kiểm tra vé hoặc hoàn tất phần phí còn lại nhé!'
+      });
+    }
+
     const {
       memberId,
       fullName,
